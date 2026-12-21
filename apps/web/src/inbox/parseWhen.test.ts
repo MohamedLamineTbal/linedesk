@@ -70,6 +70,9 @@ describe('typed reminder times', () => {
       'noon at 3',
       'noon 12am',
       'tomorrow night 12am',
+      'tonight 12pm',
+      'tomorrow night 12pm',
+      'tomorrow evening 12pm',
     ]) {
       expect(at(text)).toBeNull()
     }

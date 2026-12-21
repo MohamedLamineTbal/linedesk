@@ -100,9 +100,10 @@ function unread(s: State) {
 }
 
 /** The half of the day a part-of-day word and an hour mean together: "evening at 7" is pm.
- * Undefined for "noon at 3", "tonight at 12" (noon or midnight?) and "tonight 8am". */
+ * Undefined for "noon at 3", "tonight at 12" or "12pm" (noon or midnight?) and "tonight 8am". */
 function halfWithPart(part: string, hour: number, typed: string | undefined): string | undefined {
-  if (hour === 12 && (part === 'noon' || part === 'afternoon')) return typed === 'a' ? undefined : 'p'
+  const midday = part === 'noon' || part === 'afternoon'
+  if (hour === 12 && part !== 'morning') return midday && typed !== 'a' ? 'p' : undefined
   const expected = PART_HALVES[part]
   const half = typed ?? (hour === 0 ? 'a' : hour > 12 ? 'p' : hour < 12 ? expected : undefined)
   return expected && half === expected ? half : undefined
