@@ -49,6 +49,18 @@ describe('typed reminder times', () => {
     expect(at('tomorrow at 8')).toBe('11/11 8:00')
     expect(at('tomorrow at 5')).toBe('11/11 17:00')
   })
+  it('reads 12 with noon or afternoon as midday', () => {
+    expect(at('12 noon')).toBe('11/10 12:00')
+    expect(at('tomorrow 12 noon')).toBe('11/11 12:00')
+    expect(at('tomorrow noon 12pm')).toBe('11/11 12:00')
+    expect(at('tomorrow 12:30 in the afternoon')).toBe('11/11 12:30')
+    expect(at('tomorrow afternoon 12:30pm')).toBe('11/11 12:30')
+  })
+  it('reads tonight with an hour after midnight as the coming night', () => {
+    expect(at('tonight 12am')).toBe('11/11 0:00')
+    expect(at('tonight 1am')).toBe('11/11 1:00')
+    expect(at('tonight 0:30')).toBe('11/11 0:30')
+  })
   it('gives nothing for a part of the day that contradicts or leaves the hour unclear', () => {
     for (const text of [
       'tonight 8am',
@@ -56,6 +68,8 @@ describe('typed reminder times', () => {
       'tonight at 12',
       'tomorrow morning at 12',
       'noon at 3',
+      'noon 12am',
+      'tomorrow night 12am',
     ]) {
       expect(at(text)).toBeNull()
     }

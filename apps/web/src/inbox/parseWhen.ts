@@ -102,12 +102,20 @@ function unread(s: State) {
 /** The half of the day a part-of-day word and an hour mean together: "evening at 7" is pm.
  * Undefined for "noon at 3", "tonight at 12" (noon or midnight?) and "tonight 8am". */
 function halfWithPart(part: string, hour: number, typed: string | undefined): string | undefined {
+  if (hour === 12 && (part === 'noon' || part === 'afternoon')) return typed === 'a' ? undefined : 'p'
   const expected = PART_HALVES[part]
   const half = typed ?? (hour === 0 ? 'a' : hour > 12 ? 'p' : hour < 12 ? expected : undefined)
   return expected && half === expected ? half : undefined
 }
 
+/** "tonight 12am", "tonight 1am": the hours after midnight that still belong to the night. */
+function afterMidnight(part: string | undefined, hour: number, typed: string | undefined): boolean {
+  if (part !== 'tonight' && part !== 'night') return false
+  return hour === 0 || (typed === 'a' && (hour === 12 || hour < 5))
+}
+
 function timeOfDay(s: State) {
+  const dayTyped = s.day !== null
   const part = take(s, /\b(morning|noon|afternoon|evening|tonight|night)\b/)?.[1]
   if (part === 'tonight') {
     const today = startOfDay(s.now)
@@ -123,8 +131,10 @@ function timeOfDay(s: State) {
   const minute = m[2] ? Number(m[2]) : 0
   const typed = m[3]?.[0]
   if (hour > 23 || minute > 59 || (typed && (hour < 1 || hour > 12))) return unread(s) // not a time
-  const half = part ? halfWithPart(part, hour, typed) : typed
-  if (part && !half) return unread(s)
+  const late = !dayTyped && afterMidnight(part, hour, typed)
+  if (late) s.day = null // the next time it comes round, not today's midnight
+  const half = part && !late ? halfWithPart(part, hour, typed) : typed
+  if (part && !late && !half) return unread(s)
   if (half === 'p' && hour < 12) hour += 12
   else if (half === 'a' && hour === 12) hour = 0
   else if (!half && hour >= 1 && hour <= 6) hour += 12 // "at 3" in a working day is the afternoon
